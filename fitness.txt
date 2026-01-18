@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Fitness Tracker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-gray-100 font-sans">
+
+    <nav class="bg-blue-600 p-4 text-white shadow-lg">
+        <h1 class="text-2xl font-bold text-center">🏋️ My Training & Diet Hub</h1>
+    </nav>
+
+    <div class="max-w-4xl mx-auto p-6">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+            <div class="bg-white p-6 rounded-xl shadow-md">
+                <h2 class="text-xl font-semibold mb-4 text-blue-600">🍎 Nutrizione</h2>
+                <input type="number" id="kcalIn" placeholder="Kcal Assunte" class="w-full p-2 border rounded mb-2">
+                <button onclick="saveData('in')" class="w-full bg-green-500 text-white py-2 rounded hover:bg-green-600">Aggiungi Pasto</button>
+            </div>
+
+            <div class="bg-white p-6 rounded-xl shadow-md">
+                <h2 class="text-xl font-semibold mb-4 text-red-600">💪 Allenamento</h2>
+                <input type="number" id="kcalOut" placeholder="Kcal Bruciate" class="w-full p-2 border rounded mb-2">
+                <button onclick="saveData('out')" class="w-full bg-red-500 text-white py-2 rounded hover:bg-red-600">Aggiungi Workout</button>
+            </div>
+        </div>
+
+        <div class="bg-white p-6 rounded-xl shadow-md mb-8">
+            <h2 class="text-xl font-semibold mb-4">📈 Progressi Settimanali</h2>
+            <canvas id="progressChart"></canvas>
+        </div>
+
+        <div class="bg-white p-6 rounded-xl shadow-md">
+            <h2 class="text-xl font-semibold mb-4">📝 Diario Recente</h2>
+            <ul id="logList" class="divide-y divide-gray-200"></ul>
+        </div>
+    </div>
+
+    <script>
+        let history = JSON.parse(localStorage.getItem('fitnessData')) || [];
+
+        function saveData(type) {
+            const val = document.getElementById(type === 'in' ? 'kcalIn' : 'kcalOut').value;
+            if(!val) return;
+
+            const entry = {
+                date: new Date().toLocaleDateString(),
+                type: type,
+                value: parseInt(val)
+            };
+
+            history.push(entry);
+            localStorage.setItem('fitnessData', JSON.stringify(history));
+            location.reload(); // Aggiorna per vedere i cambiamenti
+        }
+
+        function renderChart() {
+            const ctx = document.getElementById('progressChart').getContext('2d');
+            const last7Days = history.slice(-7);
+            
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: last7Days.map(e => e.date),
+                    datasets: [{
+                        label: 'Kcal Assunte',
+                        data: last7Days.map(e => e.type === 'in' ? e.value : 0),
+                        backgroundColor: '#10b981'
+                    }, {
+                        label: 'Kcal Bruciate',
+                        data: last7Days.map(e => e.type === 'out' ? e.value : 0),
+                        backgroundColor: '#ef4444'
+                    }]
+                }
+            });
+        }
+
+        function renderLogs() {
+            const list = document.getElementById('logList');
+            history.slice(-5).reverse().forEach(e => {
+                const li = document.createElement('li');
+                li.className = "py-2 flex justify-between";
+                li.innerHTML = `<span>${e.date}</span> <span class="${e.type === 'in' ? 'text-green-600' : 'text-red-600'} font-bold">${e.type === 'in' ? '+' : '-'}${e.value} Kcal</span>`;
+                list.appendChild(li);
+            });
+        }
+
+        renderChart();
+        renderLogs();
+    </script>
+</body>
+</html>
